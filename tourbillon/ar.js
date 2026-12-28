@@ -12,14 +12,22 @@ const open=()=>{if(on)return stop();$('arstart').hidden=false;load().catch(()=>{
 const shut=()=>{$('arstart').hidden=true;if(location.hash==='#ar')history.replaceState(null,'',location.pathname+location.search)};
 $('arb').onclick=open;$('arno').onclick=shut;$('argo').onclick=start;
 
+const go=()=>{video?.play()?.catch(()=>{})};
 async function start(){
-  if(busy)return;busy=true;const T=u.T3;
+  if(busy)return go();busy=true;const T=u.T3;
   try{
     if(!isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Object.assign(Error(),{name:'Unsicher'});
     $('argo').disabled=true;$('argo').textContent='Kamera wird gestartet …';
     stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
-    video=document.createElement('video');Object.assign(video,{id:'cam',muted:true,playsInline:true,autoplay:true,srcObject:stream});video.setAttribute('playsinline','');document.body.prepend(video);
-    await video.play();while(!video.videoWidth)await new Promise(r=>setTimeout(r,40));
+    video=document.createElement('video');video.id='cam';for(const a of['muted','autoplay','playsinline','webkit-playsinline','disablepictureinpicture'])video.setAttribute(a,'');
+    video.muted=true;video.playsInline=true;video.controls=false;video.onloadedmetadata=go;document.body.prepend(video);video.srcObject=stream;go();
+    // iPhone: play() meldet sich manchmal nie zurück. Deshalb nur auf das Bild warten und notfalls um ein Antippen bitten
+    for(let n=0;!(video.videoWidth&&video.readyState>1);n++){
+      await new Promise(r=>setTimeout(r,100));if(n%10===9)go();
+      if(n===25){$('argo').disabled=false;$('argo').textContent='Hier tippen, um fortzufahren'}
+      if(n>200)throw Object.assign(Error(),{name:'KeinBild'});
+    }
+    $('argo').disabled=true;
     $('argo').textContent='Bilderkennung wird geladen …';const[m,b]=await load();mind=b;
     const C=Object.values(m).find(f=>f?.prototype?.processVideo);
     P.q=new T.Quaternion();P.p=new T.Vector3();P.tq=new T.Quaternion();P.tp=new T.Vector3();P.C=C;
@@ -30,7 +38,7 @@ async function start(){
     u.ar={camera,size,home:()=>{spin0=u.go.az}};u.setView(u.S.view,true);u.size();$('arstart').hidden=true;say($('art').dataset.t);
     try{lock=await navigator.wakeLock?.request('screen')}catch{}
   }catch(e){
-    console.warn(e);end();say({NotAllowedError:'Die Kamera ist gesperrt. Erlaube sie in den Einstellungen des Browsers für diese Seite und tippe dann noch einmal.',NotFoundError:'Auf diesem Gerät wurde keine Kamera gefunden.',NotReadableError:'Die Kamera wird gerade von einer anderen App benutzt. Schließe sie und tippe noch einmal.',Unsicher:'Hier ist die Kamera nicht erreichbar. Öffne die Seite in Safari oder Chrome über eine Adresse mit https.'}[e.name]||'Das hat nicht geklappt. Prüfe die Internetverbindung und tippe noch einmal.','Noch einmal versuchen');
+    console.warn(e);end();say({NotAllowedError:'Die Kamera ist gesperrt. Erlaube sie in den Einstellungen des Browsers für diese Seite und tippe dann noch einmal.',NotFoundError:'Auf diesem Gerät wurde keine Kamera gefunden.',NotReadableError:'Die Kamera wird gerade von einer anderen App benutzt. Schließe sie und tippe noch einmal.',KeinBild:'Die Kamera liefert kein Bild. Schließe andere Apps und Tabs, die sie benutzen, lade die Seite neu und versuche es noch einmal, am besten in Safari.',Unsicher:'Hier ist die Kamera nicht erreichbar. Öffne die Seite in Safari oder Chrome über eine Adresse mit https.'}[e.name]||'Das hat nicht geklappt. Prüfe die Internetverbindung und tippe noch einmal.','Noch einmal versuchen');
   }
   busy=false;
 }
@@ -73,6 +81,7 @@ function stop(){
   on=false;end();u.ar=null;u.root.visible=true;floor.visible=false;u.gl.setPixelRatio(dpr);document.body.classList.remove('ar','lost');
   $('arb').setAttribute('aria-pressed',false);$('arb').lastChild.textContent='AR';$('arb').setAttribute('aria-label','Uhr auf dem Arbeitsblatt zeigen');if(document.body.classList.contains('min'))$('fold').click();u.setView(u.S.view,true);u.size();
 }
-document.addEventListener('visibilitychange',()=>{if(on&&!document.hidden)video?.play().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(on&&!document.hidden)go()});
+addEventListener('pointerdown',()=>{if(on&&video?.paused)go()},true);
 const ready=()=>{u=window.uhr;if(location.hash==='#ar')open()};u?ready():addEventListener('uhr',ready,{once:true});
 addEventListener('hashchange',()=>{if(location.hash==='#ar'&&!on)open()});

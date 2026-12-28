@@ -103,6 +103,7 @@ body.min #cap,body.min .row,body.min .sl{display:none}
 </section>
 <style>
 #cam{position:absolute;object-fit:cover;inset:0;width:100%;height:100%;z-index:0}
+#cam::-webkit-media-controls,#cam::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
 #c{z-index:1}
 body.ar{background:#000}body.ar::after{opacity:0}
 body.ar header{background:linear-gradient(#22040c99,#22040c00)}
@@ -136,6 +137,6 @@ body.lost #seek{opacity:1}
 
 <script src="lib/three.min.js"></script>
 <script src="uhr.js"></script>
-<script type="module" src="ar.js"></script>
+<script type="module" src="ar.js?v=2"></script>
 </body>
 </html>
