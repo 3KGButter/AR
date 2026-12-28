@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>QR-Bild fürs Arbeitsblatt</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="lib/fonts.css">
+<style>
+:root{color-scheme:light;--wine:#5a0e22;--ink:#2a0610;--red:#c8102e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#efe4e2;color:var(--ink);font:17px/1.45 "Hanken Grotesk",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,25rem) minmax(0,1fr);min-height:100vh}
+aside{background:var(--wine);color:#fff3ee;padding:28px 24px;display:grid;align-content:start;gap:18px}
+h1{margin:0;font:italic 500 38px/1.05 "Bodoni Moda",Didot,Georgia,serif}
+p{margin:0}
+label,fieldset{display:grid;gap:6px;border:0;padding:0;margin:0}legend{padding:0;margin-bottom:6px}
+input[type=url]{font:inherit;font-size:16px;width:100%;height:50px;border:0;border-radius:10px;padding:0 12px;background:#fff;color:var(--ink)}
+.seg{display:flex;border:1px solid #ffffff55;border-radius:12px;overflow:hidden}
+.seg button{flex:1;height:50px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.seg button+button{border-left:1px solid #ffffff55}
+.seg button[aria-pressed=true]{background:#fff3ee;color:var(--wine);font-weight:600}
+.act{font:inherit;font-weight:600;min-height:54px;border-radius:12px;border:2px solid #fff3ee;background:none;color:#fff3ee;cursor:pointer;padding:0 14px}
+.act.m{background:var(--red);border-color:var(--red)}.act:disabled{opacity:.45;cursor:default}
+.chk{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}.chk input{width:26px;height:26px;margin:0;accent-color:var(--red)}
+#warn{background:#fff3ee;color:var(--ink);border-radius:10px;padding:12px 14px}
+#msg{min-height:1.5em}
+a{color:inherit}
+main{padding:28px 20px;display:grid;place-items:start center;overflow:hidden}
+#a4{width:min(100%,640px);aspect-ratio:210/297;background:#fff;box-shadow:0 6px 28px #2a061033;container-type:inline-size}
+#in{display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:calc(var(--u)*8);padding:calc(var(--u)*10);--u:calc(100cqw/210)}
+figure{margin:0;width:calc(var(--u)*var(--s));text-align:center}
+figure img{display:block;width:100%}
+figcaption{font-size:calc(var(--u)*3.9);line-height:1.3;margin-top:calc(var(--u)*1.8);color:#000}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (max-width:820px){body{grid-template-columns:minmax(0,1fr)}aside{padding:22px 16px}}
+@media print{@page{size:A4;margin:0}html,body{background:#fff}body{display:block;min-height:0}aside{display:none}main{padding:0;display:block;overflow:visible}#a4{width:210mm;height:296mm;aspect-ratio:auto;box-shadow:none;container-type:normal}#in{--u:1mm}}
+</style>
+</head>
+<body>
+<aside>
+ <h1>QR-Bild fürs Arbeitsblatt</h1>
+ <p>Dieses Bild ist QR-Code und AR-Marker zugleich. Der Code öffnet die Uhr, das Bild rundherum zeigt der Kamera, wo sie stehen soll.</p>
+ <p id="warn" hidden>Diese Seite liegt noch nicht im Internet. Lade den ganzen Ordner hoch und öffne sie dort. Dann trägt sich die Adresse von selbst ein.</p>
+ <label for="url">Adresse der Uhr<input id="url" type="url" inputmode="url" placeholder="https://…" autocomplete="off" spellcheck="false"></label>
+ <fieldset><legend>Größe auf dem Blatt</legend><div class="seg" id="size"><button data-s="60" aria-pressed="false">6 cm</button><button data-s="80" aria-pressed="true">8 cm</button><button data-s="100" aria-pressed="false">10 cm</button><button data-s="140" aria-pressed="false">14 cm</button></div></fieldset>
+ <fieldset><legend>Ausdruck</legend><div class="seg" id="num"><button data-n="1" aria-pressed="true">Ein Bild</button><button data-n="0" aria-pressed="false">Blatt voll</button></div></fieldset>
+ <label class="chk"><input type="checkbox" id="cap" checked>Kurze Anleitung unter das Bild</label>
+ <button class="act m" id="save">Bild speichern (PNG)</button>
+ <button class="act" id="copy">Bild kopieren</button>
+ <button class="act" id="print">Drucken</button>
+ <p id="msg" role="status"></p>
+ <p>Kopieren in Schwarz-Weiß ist kein Problem. Das Bild darf aber nicht verzerrt, beschnitten oder kleiner als 5 cm werden. <a id="try" href="./#ar">AR auf diesem Gerät testen</a></p>
+</aside>
+<main><div id="a4"><div id="in"></div></div></main>
+<script src="lib/qrcode.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),TXT='Code scannen, Kamera erlauben und auf das Bild halten.';
+let size=80,num=1,png='',ok=false;
+const art=new Image();art.src='lib/marker.png';
+const local=location.protocol==='file:'||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
+$('warn').hidden=!local;if(!local)$('url').value=new URL('./#ar',location.href).href;
+// Marker mit QR-Code in der freien Mitte (Maße passen zu lib/marker.mind, bitte nicht ändern)
+function paint(cap){
+  const c=document.createElement('canvas'),S=1600;c.width=S;c.height=cap?S+190:S;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,S,c.height);g.drawImage(art,0,0,S,S);
+  const u=$('url').value.trim();ok=/^https?:\/\/[^\s/]+\.[^\s]+/.test(u);
+  if(ok){const q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount(),m=Math.floor(724/(n+6)),o=Math.round((S-n*m)/2);g.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect(o+x*m,o+y*m,m,m)}
+  else{g.fillStyle='#000';g.font='600 58px "Hanken Grotesk",sans-serif';g.textAlign='center';g.fillText('Hier erscheint',S/2,S/2-20);g.fillText('der QR-Code',S/2,S/2+60)}
+  if(cap){g.fillStyle='#000';g.font='400 66px "Hanken Grotesk",sans-serif';g.textAlign='center';g.fillText('Code scannen, Kamera erlauben',S/2,S+85);g.fillText('und auf das Bild halten.',S/2,S+165)}
+  return c;
+}
+function draw(){
+  png=paint(false).toDataURL('image/png');const cap=$('cap').checked,w=size+8,h=size+8+(cap?14:0),n=num||Math.max(1,Math.floor(198/w))*Math.max(1,Math.floor(285/h));
+  $('in').style.setProperty('--s',size);$('in').innerHTML=Array(n).fill(`<figure><img src="${png}" alt="AR-Marker mit QR-Code">${cap?`<figcaption>${TXT}</figcaption>`:''}</figure>`).join('');
+  for(const i of['save','copy','print'])$(i).disabled=!ok;
+}
+const seg=(id,at,f)=>$(id).onclick=e=>{const v=e.target.dataset[at];if(v===undefined)return;for(const b of $(id).children)b.setAttribute('aria-pressed',b===e.target);f(+v);draw()};
+seg('size','s',v=>size=v);seg('num','n',v=>num=v);$('url').oninput=draw;$('cap').onchange=draw;
+$('print').onclick=()=>print();
+$('save').onclick=()=>paint($('cap').checked).toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tourbillon-ar-marker.png';a.click();$('msg').textContent='Gespeichert. Füge das Bild in dein Arbeitsblatt ein, mindestens 5 cm breit.'});
+$('copy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>paint($('cap').checked).toBlob(r))})]);$('msg').textContent='Kopiert. Du kannst es jetzt direkt ins Arbeitsblatt einfügen.'}catch{$('msg').textContent='Kopieren klappt in diesem Browser nicht. Nimm „Bild speichern“.'}};
+Promise.all([art.decode(),document.fonts.load('400 20px "Hanken Grotesk"')]).then(draw,draw);
+}
+</script>
+</body>
+</html>

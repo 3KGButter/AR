@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tourbillon in 3D</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="lib/fonts.css">
+<style>
+/* Eine Stimmung für beide Themes: Rubin-Grund, Gold und Stahl, weißes Emaille, gebläuter Stahl als Akzent.
+   Alles in rem: Die Grundschrift wächst vom Handy (16) über das iPad (20) bis zur Tafel (24). */
+:root{color-scheme:dark;--bg:#4a0a1c;--ink:#fff3ee;--soft:#e9c3bd;--line:#ffffff33;--fill:#22040ca6;--red:#e0123f;--tap:max(48px,3.1rem);--pad:max(12px,.85rem)}
+html{font-size:clamp(16px,12.6px + .9vmin,24px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:radial-gradient(120% 75% at 50% 36%,#8a1a35 0,#5a0e22 42%,#2a0610 100%) var(--bg);color:var(--ink);font:1rem/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden;position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;transition:background .18s,color .18s,transform .12s}
+button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:absolute;inset:0 0 auto;padding:max(10px,env(safe-area-inset-top,0px)) var(--pad) 1.6rem;display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;pointer-events:none;z-index:4;background:linear-gradient(#22040ce0,#22040c99 60%,#22040c00)}
+h1{margin:.35rem 0 0;font:italic 500 clamp(1.55rem,7.4vw,2.5rem)/1.1 "Bodoni Moda",Didot,Georgia,serif}
+.tools{display:flex;gap:.35rem;pointer-events:auto}
+.tools button{width:max(54px,3.5rem);height:max(54px,3.5rem);border:1px solid var(--line);border-radius:12px;background:var(--fill);display:grid;place-items:center;align-content:center;gap:1px;padding:0;font-size:max(13px,.8rem);line-height:1.1}
+svg.i{width:1.6rem;height:1.6rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+#arb{background:var(--red);border-color:#f3c9a0;font-weight:600}#arb[aria-pressed=true]{background:var(--ink)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-4px}
+#c:active{cursor:grabbing}
+#load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1.5rem;font-size:1.1rem;z-index:2;pointer-events:none;transition:opacity .6s}
+</style>
+<header><h1>Tourbillon</h1><div class="tools">
+ <button id="names" aria-pressed="false" aria-label="Alle Teile benennen"><svg class="i" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-7 7z"/><path d="M7.500 8.200v.1"/></svg>Namen</button>
+ <button id="sound" aria-pressed="false" aria-label="Ticken einschalten"><svg class="i" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.300a8 8 0 0 1 0 11.400"/></svg>Ticken</button>
+ <button id="arb" aria-pressed="false" aria-label="Uhr auf dem Arbeitsblatt zeigen"><svg class="i" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M12 7l4.500 2.500v5L12 17l-4.500-2.500v-5zM7.500 9.500L12 12l4.500-2.500M12 12v5"/></svg>AR</button>
+</div></header>
+<canvas id="c" tabindex="0" aria-label="3D-Modell einer Uhr mit Tourbillon. Ein Finger dreht, zwei Finger zoomen und verschieben, Antippen erklärt ein Teil, Doppeltippen setzt zurück."></canvas>
+<div id="load">Uhrwerk wird zusammengesetzt …</div>
+
+<style>
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#lines line{stroke:#fff3eecc;stroke-width:1.5}#lines circle{fill:#fff3ee;stroke:#4a0a1c;stroke-width:1.5}
+#tags button{position:absolute;left:0;top:0;border:0;border-radius:8px;background:#fff3ee;color:#4a0a1c;font-size:max(15px,.95rem);font-weight:600;line-height:1;padding:.62rem .7rem;white-space:nowrap;z-index:3;transition:background .18s,color .18s}
+#tags button::after{content:"";position:absolute;inset:-6px}
+#tags button[aria-pressed=true]{background:#1d3fae;color:#fff}
+</style>
+<svg id="lines" aria-hidden="true"></svg><div id="tags"></div>
+
+<style>
+#panel{position:absolute;inset:auto 0 0;padding:2.2rem var(--pad) max(12px,env(safe-area-inset-bottom,0px));background:linear-gradient(#22040c00,#22040cd9 2.4rem,#22040c);z-index:4;display:grid;gap:.5rem;justify-items:center;pointer-events:none}
+#panel>*{width:100%;max-width:38rem;pointer-events:auto}
+#fold{height:44px;margin-bottom:-.9rem;border:0;background:none;display:grid;place-items:center}
+#fold::before{content:"";width:3.4rem;height:5px;border-radius:3px;background:#fff3ee99}
+#cap{margin:0;font-size:max(16px,1.05rem);line-height:1.38;max-height:7.2em;overflow-y:auto;text-wrap:pretty;touch-action:pan-y}
+#cap b{display:block;font-size:1.15em}
+.seg{display:flex;flex:1;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--fill)}
+.seg button{flex:1 1 auto;border:0;border-radius:0;background:none;height:var(--tap);padding:0 .15rem;font-size:max(15px,1rem)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button:active{transform:none;background:#fff3ee40}
+.seg button[aria-pressed=true]{background:var(--ink)}
+.row{display:flex;gap:.5rem}
+#play{flex:none;width:calc(var(--tap)*1.25);height:calc(var(--tap) + 2px);border:1px solid var(--line);border-radius:12px;background:var(--fill);display:grid;place-items:center;padding:0}
+.sl{display:flex;align-items:center;gap:.8rem;height:var(--tap)}
+.sl input{flex:1;appearance:none;-webkit-appearance:none;height:var(--tap);background:none;margin:0;cursor:pointer;touch-action:none;--x:0%}
+.sl input::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#f3c9a0 var(--x),#fff3ee40 var(--x))}
+.sl input::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#f3c9a0 var(--x),#fff3ee40 var(--x))}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-12px;border-radius:50%;background:var(--red);border:4px solid #f3c9a0;box-shadow:0 2px 6px #0008}
+.sl input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--red);border:4px solid #f3c9a0;box-shadow:0 2px 6px #0008}
+body.min #cap,body.min .row,body.min .sl{display:none}
+/* Querformat: Bedienung links, Uhr rechts */
+@media (orientation:landscape) and (min-width:600px){
+ body{--side:clamp(290px,34vw,27rem)}
+ body::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--side) + 90px);background:linear-gradient(90deg,#3d0818 0,#3d0818e6 68%,#3d081800);pointer-events:none;z-index:2;transition:opacity .3s}
+ header{right:auto;width:var(--side);background:none;padding-top:max(12px,1rem);padding-left:max(var(--pad),env(safe-area-inset-left,0px))}
+ h1{font-size:clamp(1.3rem,2.5vw,2.4rem)}
+ #panel{right:auto;width:var(--side);padding:0 var(--pad) max(12px,.9rem);padding-left:max(var(--pad),env(safe-area-inset-left,0px));background:none}
+ #fold{display:none}
+}
+@media (orientation:landscape) and (min-width:600px) and (max-width:1100px){#views{display:grid;grid-template-columns:1fr 1fr}#views button{border-left:0}#views button:nth-child(odd){border-right:1px solid var(--line)}#views button:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+@media (orientation:landscape) and (min-width:600px) and (max-height:520px){
+ :root{--tap:44px}#panel{gap:6px}
+ #views{display:grid;grid-template-columns:1fr 1fr}#views button{border-left:0;border-top:0;height:42px}#views button:nth-child(odd){border-right:1px solid var(--line)}#views button:nth-child(-n+2){border-bottom:1px solid var(--line)}
+ .tools button{width:48px;height:48px;font-size:0;gap:0}h1{font-size:1.4rem;margin-top:.5rem}
+ #cap{font-size:15px;max-height:calc(100vh - 262px)}
+}
+</style>
+<section id="panel" aria-label="Steuerung">
+ <button id="fold" aria-label="Bedienung ein- oder ausklappen" aria-expanded="true"></button>
+ <p id="cap" aria-live="polite">Unruh und Hemmung sitzen in einem Drehgestell, das sich einmal pro Minute dreht. Tippe ein Teil an, um mehr zu erfahren.</p>
+ <div class="seg" id="views" role="group" aria-label="Ansicht">
+  <button data-v="uhr" aria-pressed="true">Uhr</button><button data-v="dreh" aria-pressed="false">Drehgestell</button><button data-v="hemm" aria-pressed="false">Hemmung</button><button data-v="werk" aria-pressed="false">Räderwerk</button>
+ </div>
+ <div class="row">
+  <button id="play" aria-label="Anhalten"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div class="seg" id="tempo" role="group" aria-label="Tempo"><button data-t="0.05" aria-pressed="false" aria-label="Zeitlupe ein Zwanzigstel">1/20</button><button data-t="0.2" aria-pressed="false" aria-label="Zeitlupe ein Fünftel">1/5</button><button data-t="1" aria-pressed="true" aria-label="Echtzeit">1×</button><button data-t="30" aria-pressed="false" aria-label="Zeitraffer 30-fach">30×</button></div>
+ </div>
+ <label class="sl" for="ex"><span>Zerlegen</span><input id="ex" type="range" min="0" max="1" step="0.005" value="0"></label>
+</section>
+<style>
+#cam{position:absolute;object-fit:cover;inset:0;width:100%;height:100%;z-index:0}
+#c{z-index:1}
+body.ar{background:#000}body.ar::after{opacity:0}
+body.ar header{background:linear-gradient(#22040c99,#22040c00)}
+body.ar #panel{background:linear-gradient(#22040c00,#22040cb0 3rem,#22040ce0)}
+@media (orientation:landscape) and (min-width:600px){body.ar #panel{background:#22040cb8;border-radius:0 18px 0 0;padding-top:.8rem}#seek{padding-left:calc(var(--side) + 1rem);padding-bottom:2rem;padding-top:2rem}}
+body.lost #tags,body.lost #lines{opacity:0;pointer-events:none}
+#seek{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:1.2rem;z-index:2;pointer-events:none;opacity:0;transition:opacity .35s;text-align:center;padding:4rem 1.5rem 9rem}
+body.lost #seek{opacity:1}
+#seek svg{width:min(62vw,46vh,20rem);height:auto;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 1px 4px #000a);animation:pu 1.8s ease-in-out infinite alternate}
+@keyframes pu{to{transform:scale(1.05)}}
+#seek p{margin:0;background:#22040cd9;border-radius:12px;padding:.7rem 1rem;font-size:max(17px,1.1rem);max-width:24rem}
+#arstart{position:absolute;inset:0;z-index:6;overflow:auto;display:grid;place-items:center;padding:1.2rem;background:#22040cd0}
+#arstart>div{width:100%;max-width:27rem;background:#fff3ee;color:#3d0818;border-radius:20px;padding:1.4rem;display:grid;gap:.9rem;justify-items:center;text-align:center;user-select:text}
+#arstart img{width:min(42vw,26vh,11rem);aspect-ratio:1;border-radius:8px}
+#arstart h2{margin:0;font:italic 500 clamp(1.7rem,7vw,2.3rem)/1.1 "Bodoni Moda",Didot,Georgia,serif}
+#arstart p{margin:0;font-size:max(17px,1.08rem)}
+#arstart small{font-size:max(14px,.88rem);color:#7a3a48}
+#arstart button{width:100%;min-height:max(56px,3.5rem);border-radius:14px;border:2px solid #3d0818;background:none;font-size:max(17px,1.1rem);font-weight:600}
+#arstart #argo{background:var(--red);border-color:var(--red);color:#fff}
+#argo:disabled{opacity:.75}
+</style>
+<div id="seek"><svg viewBox="0 0 100 100"><path d="M4 26V10a6 6 0 0 1 6-6h16M74 4h16a6 6 0 0 1 6 6v16M96 74v16a6 6 0 0 1-6 6H74M26 96H10a6 6 0 0 1-6-6V74"/></svg><p id="seekt">Kamera von oben auf das Bild mit dem QR-Code halten</p></div>
+<div id="arstart" role="dialog" aria-labelledby="arh" hidden><div>
+ <img src="lib/marker.png" alt="Das Bild auf dem Arbeitsblatt: Zahnräder rund um einen QR-Code">
+ <h2 id="arh">Uhr aus dem Blatt</h2>
+ <p id="art">Halte die Kamera von oben auf dieses Bild auf deinem Arbeitsblatt. Die Uhr erscheint darauf in 3D.</p>
+ <button id="argo">Kamera starten</button><button id="arno">Ohne Kamera ansehen</button>
+ <small>Das Kamerabild bleibt auf deinem Gerät.</small>
+</div></div>
+
+
+<script src="lib/three.min.js"></script>
+<script src="uhr.js"></script>
+<script type="module" src="ar.js"></script>
+</body>
+</html>
